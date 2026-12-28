@@ -291,12 +291,8 @@ def _extract_page_info(data: dict) -> PageInfo:
 
     def _walk_dict(dict_: dict) -> _PageInfo:
         try:
-            page_info = dict_["pageInfo"]
-            assert isinstance(page_info, dict)  # noqa: S101
+            page_info: _PageInfo = dict_["pageInfo"]
             return page_info
-            # return _PageInfo(
-            #     **{k: page_info.get(k) for k in _PageInfo.__annotations__.keys()}
-            # )
         except KeyError:
             for k in dict_.values():
                 if page_info := _walk_dict(k):

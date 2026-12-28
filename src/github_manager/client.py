@@ -151,7 +151,6 @@ class Secret:
 class _BaseGitHubClient(Protocol):
     @property
     def headers(self) -> dict[str, str]: ...
-    def post(self, **kwargs: Any) -> requests.Response: ...
 
 
 class _SecretsGitHubClient(_BaseGitHubClient):
@@ -405,14 +404,3 @@ class GitHubClient(
             "Authorization": f"Bearer {self._api_token}",
             "Content-Type": "application/json",
         }
-
-    def post(self, **kwargs: Any) -> requests.Response:
-        endpoint = kwargs.pop("endpoint")
-        headers = kwargs.pop("headers") or self.headers
-        timeout = kwargs.pop("timeout") or DEFAULT_TIMEOUT_SECONDS
-        return requests.post(
-            url=f"{REST_API_BASE_URL}/{endpoint}",
-            headers=headers,
-            timeout=timeout,
-            **kwargs,
-        )

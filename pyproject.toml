@@ -8,9 +8,21 @@ name = "github-manager"
 version = "0.0.0"
 description = "CLI for managing GitHub repositories."
 authors = [{name = "billwallis"}]
+maintainers = [{name = "billwallis"}]
 readme = "README.md"
+urls.Homepage = "https://github.com/billwallis/github-manager"
+urls.Repository = "https://github.com/billwallis/github-manager"
+urls.Issues = "https://github.com/billwallis/github-manager/issues"
+urls.Documentation = "https://github.com/billwallis/github-manager/blob/main/README.md"
+license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.13"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
 dependencies = [
     "duckdb>=1.4.4",
     "requests>=2.32.5",
@@ -19,13 +31,27 @@ scripts.ghm = "github_manager.__main__:main"
 
 [dependency-groups]
 dev = [
-    "poethepoet>=0.46.0",
-    "pre-commit>=4.6.0",
+    "poethepoet>=0.48.0",
+    "pre-commit>=4.6.2",
 ]
 test = [
     "covdefaults>=2.3.0",
-    "coverage>=7.13.5",
-    "pytest>=9.0.3",
+    "coverage>=7.16.0",
+    "pytest>=9.1.1",
+]
+
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+
+[tool.coverage]
+run.source = ["src", "tests"]
+run.plugins = ["covdefaults"]  # https://youtu.be/70T6OxKwxm0
+report.fail_under = 1  # TODO: switch to 100
+report.exclude_lines = [
+    "@pytest.mark.skip",
+    "@pytest.mark.xfail",
 ]
 
 
@@ -35,14 +61,20 @@ envfile.optional = ".env"
 
 [tool.poe.tasks]
 install.shell = """
-    pip install --editable . --group dev --group test
+    pip install \
+        --editable . \
+        --group dev \
+        --group test \
+        --uploaded-prior-to P7D \
+        --force-reinstall
     pre-commit install --install-hooks
 """
 test.shell = """
+    coverage erase
     coverage run -m pytest -vvv
-    coverage report --no-skip-covered --include 'src/*'
-    coverage report --no-skip-covered --include 'tests/*'
     coverage xml --quiet
+    coverage report --no-skip-covered --include 'tests/*' --fail-under 100
+    coverage report --no-skip-covered --include 'src/*'
 """
 
 [tool.poe.tasks.lint]
@@ -64,16 +96,3 @@ shell = """
     echo '\\033[0;34mpre-push checks\\033[0m'
     SKIP=identity pre-commit run --all-files --hook-stage pre-push
 """
-
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-
-[tool.coverage]
-run.source = ["src", "tests"]
-run.plugins = ["covdefaults"]  # https://youtu.be/70T6OxKwxm0
-report.fail_under = 1
-report.exclude_lines = [
-    "@pytest.mark.skip",
-    "@pytest.mark.xfail",
-]

@@ -5,10 +5,8 @@ import datetime
 import functools
 import http
 import json
-import os
-import pathlib
 from collections.abc import Callable
-from typing import Any
+from typing import Any, TypedDict, NotRequired
 
 import requests
 
@@ -49,6 +47,13 @@ def retry(
     return decorator
 
 
+class _PageInfo(TypedDict):
+    endCursor: NotRequired[str]
+    startCursor: NotRequired[str]
+    hasPreviousPage: NotRequired[bool]
+    hasNextPage: NotRequired[bool]
+
+
 @dataclasses.dataclass
 class PageInfo:
     end_cursor: str
@@ -57,13 +62,20 @@ class PageInfo:
     has_next_page: bool
 
     @classmethod
-    def from_json(cls, page_info: dict[str, str | bool]) -> PageInfo:
+    def from_json(cls, page_info: _PageInfo) -> PageInfo:
         return cls(
             end_cursor=page_info.get("endCursor", ""),
             start_cursor=page_info.get("startCursor", ""),
             has_previous_page=page_info.get("hasPreviousPage", False),
             has_next_page=page_info.get("hasNextPage", False),
         )
+
+
+class _RateLimit(TypedDict):
+    limit: NotRequired[int]
+    cost: NotRequired[int]
+    remaining: NotRequired[int]
+    resetAt: NotRequired[str]
 
 
 @dataclasses.dataclass
@@ -76,7 +88,7 @@ class RateLimit:
     @classmethod
     def from_json(
         cls,
-        rate_limit: dict[str, str | bool | datetime.datetime],
+        rate_limit: _RateLimit,
     ) -> RateLimit:
         return cls(
             limit=rate_limit.get("limit", -1),
@@ -177,10 +189,12 @@ class GitHubClient:
     def post(self, **kwargs: Any) -> requests.Response:
         endpoint = kwargs.pop("endpoint")
         headers = kwargs.pop("headers") or self.headers
-        return requests.post(  # noqa: S113
+        timeout = kwargs.pop("timeout") or DEFAULT_TIMEOUT_SECONDS
+        return requests.post(
             url=f"{REST_API_BASE_URL}/{endpoint}",
-            headers=headers,  # type: ignore
-            **kwargs,  # type: ignore
+            headers=headers,
+            timeout=timeout,
+            **kwargs,
         )
 
 
@@ -191,11 +205,14 @@ def _extract_page_info(data: dict) -> PageInfo:
     Note: this only supports a single paginated query.
     """
 
-    def _walk_dict(dict_: dict) -> dict:
+    def _walk_dict(dict_: dict) -> _PageInfo:
         try:
             page_info = dict_["pageInfo"]
             assert isinstance(page_info, dict)  # noqa: S101
             return page_info
+            # return _PageInfo(
+            #     **{k: page_info.get(k) for k in _PageInfo.__annotations__.keys()}
+            # )
         except KeyError:
             for k in dict_.values():
                 if page_info := _walk_dict(k):

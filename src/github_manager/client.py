@@ -6,7 +6,7 @@ import functools
 import http
 import json
 from collections.abc import Callable
-from typing import Any, TypedDict, NotRequired
+from typing import Any, TypedDict, NotRequired, Protocol
 
 import requests
 
@@ -101,16 +101,45 @@ class RateLimit:
         return f"cost {self.cost}, remaining {self.remaining}, reset at {self.reset_at}"
 
 
-class GitHubClient:
-    def __init__(self, api_token: str) -> None:
-        self._api_token = api_token
-
+class _BaseGitHubClient(Protocol):
     @property
-    def headers(self) -> dict[str, str]:
-        return {
-            "Authorization": f"Bearer {self._api_token}",
-            "Content-Type": "application/json",
-        }
+    def headers(self) -> dict[str, str]: ...
+    def post(self, **kwargs: Any) -> requests.Response: ...
+
+
+def _extract_page_info(data: dict) -> PageInfo:
+    """
+    Extract the pagination information from the response.
+
+    Note: this only supports a single paginated query.
+    """
+
+    def _walk_dict(dict_: dict) -> _PageInfo:
+        try:
+            page_info = dict_["pageInfo"]
+            assert isinstance(page_info, dict)  # noqa: S101
+            return page_info
+            # return _PageInfo(
+            #     **{k: page_info.get(k) for k in _PageInfo.__annotations__.keys()}
+            # )
+        except KeyError:
+            for k in dict_.values():
+                if page_info := _walk_dict(k):
+                    return page_info
+        except TypeError:
+            return {}
+
+        return {}  # Why is this needed by the type checker? Anything here would be an exception, so no return
+
+    return PageInfo.from_json(_walk_dict(data))
+
+
+class _GraphQLGitHubClient(_BaseGitHubClient):
+    """
+    Mixin for the GraphQL endpoint.
+
+    https://docs.github.com/en/graphql
+    """
 
     @retry(
         times=3,
@@ -186,6 +215,20 @@ class GitHubClient:
 
         return pages
 
+
+class GitHubClient(
+    _GraphQLGitHubClient,
+):
+    def __init__(self, api_token: str) -> None:
+        self._api_token = api_token
+
+    @property
+    def headers(self) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self._api_token}",
+            "Content-Type": "application/json",
+        }
+
     def post(self, **kwargs: Any) -> requests.Response:
         endpoint = kwargs.pop("endpoint")
         headers = kwargs.pop("headers") or self.headers
@@ -196,30 +239,3 @@ class GitHubClient:
             timeout=timeout,
             **kwargs,
         )
-
-
-def _extract_page_info(data: dict) -> PageInfo:
-    """
-    Extract the pagination information from the response.
-
-    Note: this only supports a single paginated query.
-    """
-
-    def _walk_dict(dict_: dict) -> _PageInfo:
-        try:
-            page_info = dict_["pageInfo"]
-            assert isinstance(page_info, dict)  # noqa: S101
-            return page_info
-            # return _PageInfo(
-            #     **{k: page_info.get(k) for k in _PageInfo.__annotations__.keys()}
-            # )
-        except KeyError:
-            for k in dict_.values():
-                if page_info := _walk_dict(k):
-                    return page_info
-        except TypeError:
-            return {}
-
-        return {}  # Why is this needed by the type checker? Anything here would be an exception, so no return
-
-    return PageInfo.from_json(_walk_dict(data))

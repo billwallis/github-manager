@@ -1,13 +1,22 @@
 from __future__ import annotations
 
+import base64
 import dataclasses
 import datetime
 import functools
 import http
 import json
 from collections.abc import Callable
-from typing import Any, TypedDict, NotRequired, Protocol
+from typing import (
+    Any,
+    TypedDict,
+    NotRequired,
+    Protocol,
+    Required,
+)
 
+import nacl.encoding
+import nacl.public
 import requests
 
 REST_API_BASE_URL = "https://api.github.com"
@@ -101,10 +110,177 @@ class RateLimit:
         return f"cost {self.cost}, remaining {self.remaining}, reset at {self.reset_at}"
 
 
+class PublicKey(TypedDict):
+    key_id: Required[str]
+    key: Required[str]
+
+
+def encrypt_secret(
+    secret_value: str,
+    public_key: str,
+) -> str:
+    """
+    https://docs.github.com/en/rest/guides/encrypting-secrets-for-the-rest-api#example-encrypting-a-secret-using-python
+    """
+
+    public_key = nacl.public.PublicKey(
+        public_key.encode("utf-8"),
+        nacl.encoding.Base64Encoder,
+    )
+    sealed_box = nacl.public.SealedBox(public_key)
+    encrypted = sealed_box.encrypt(secret_value.encode("utf-8"))
+
+    return base64.b64encode(encrypted).decode("utf-8")
+
+
+@dataclasses.dataclass
+class Secret:
+    name: str
+    encrypted_value: str
+    key_id: str
+
+    def as_data(self) -> str:
+        return json.dumps(
+            {
+                "encrypted_value": self.encrypted_value,
+                "key_id": self.key_id,
+            }
+        )
+
+
 class _BaseGitHubClient(Protocol):
     @property
     def headers(self) -> dict[str, str]: ...
     def post(self, **kwargs: Any) -> requests.Response: ...
+
+
+class _SecretsGitHubClient(_BaseGitHubClient):
+    """
+    Mixin for the GitHub Actions Secrets set of endpoints.
+
+    https://docs.github.com/en/rest/actions/secrets
+    """
+
+    def list_repository_secrets(
+        self,
+        owner: str,
+        repo: str,
+    ) -> requests.Response:
+        """
+        https://docs.github.com/en/rest/actions/secrets#list-repository-secrets
+        """
+
+        endpoint = f"repos/{owner}/{repo}/actions/secrets"
+        return requests.get(
+            url=f"{REST_API_BASE_URL}/{endpoint}",
+            headers=self.headers,
+            timeout=DEFAULT_TIMEOUT_SECONDS,
+        )
+
+    def list_environment_secrets(
+        self,
+        owner: str,
+        repo: str,
+        environment_name: str,
+    ) -> requests.Response:
+        """
+        https://docs.github.com/en/rest/actions/secrets#list-environment-secrets
+        """
+
+        endpoint = f"repos/{owner}/{repo}/environments/{environment_name}/secrets"
+        return requests.get(
+            url=f"{REST_API_BASE_URL}/{endpoint}",
+            headers=self.headers,
+            timeout=DEFAULT_TIMEOUT_SECONDS,
+        )
+
+    def get_environment_secret(
+        self,
+        owner: str,
+        repo: str,
+        environment_name: str,
+        secret_name: str,
+    ) -> requests.Response:
+        """
+        https://docs.github.com/en/rest/actions/secrets#get-an-environment-secret
+        """
+
+        endpoint = f"repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}"
+        return requests.get(
+            url=f"{REST_API_BASE_URL}/{endpoint}",
+            headers=self.headers,
+            timeout=DEFAULT_TIMEOUT_SECONDS,
+        )
+
+    def get_repository_public_key(
+        self,
+        owner: str,
+        repo: str,
+    ) -> requests.Response:
+        """
+        https://docs.github.com/en/rest/actions/secrets#get-a-repository-public-key
+        """
+
+        endpoint = f"repos/{owner}/{repo}/actions/secrets/public-key"
+        return requests.get(
+            url=f"{REST_API_BASE_URL}/{endpoint}",
+            headers=self.headers,
+            timeout=DEFAULT_TIMEOUT_SECONDS,
+        )
+
+    def create_or_update_repository_secret(
+        self,
+        owner: str,
+        repo: str,
+        secret: Secret,
+    ) -> requests.Response:
+        """
+        https://docs.github.com/en/rest/actions/secrets#create-or-update-a-repository-secret
+        """
+
+        endpoint = f"repos/{owner}/{repo}/actions/secrets/{secret.name}"
+        return requests.put(
+            url=f"{REST_API_BASE_URL}/{endpoint}",
+            headers=self.headers,
+            data=secret.as_data(),
+            timeout=DEFAULT_TIMEOUT_SECONDS,
+        )
+
+    def get_environment_public_key(
+        self,
+        owner: str,
+        repo: str,
+        environment_name: str,
+    ) -> requests.Response:
+        """
+        https://docs.github.com/en/rest/actions/secrets#get-an-environment-public-key
+        """
+
+        endpoint = f"repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key"
+        return requests.get(
+            url=f"{REST_API_BASE_URL}/{endpoint}",
+            headers=self.headers,
+            timeout=DEFAULT_TIMEOUT_SECONDS,
+        )
+
+    def create_or_update_environment_secret(
+        self,
+        owner: str,
+        repo: str,
+        environment_name: str,
+        secret: Secret,
+    ) -> requests.Response:
+        """
+        https://docs.github.com/en/rest/actions/secrets#create-or-update-an-environment-secret
+        """
+
+        endpoint = f"repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret.name}"
+        return requests.put(
+            url=f"{REST_API_BASE_URL}/{endpoint}",
+            headers=self.headers,
+            data=secret.as_data(),
+            timeout=DEFAULT_TIMEOUT_SECONDS,
+        )
 
 
 def _extract_page_info(data: dict) -> PageInfo:
@@ -217,6 +393,7 @@ class _GraphQLGitHubClient(_BaseGitHubClient):
 
 
 class GitHubClient(
+    _SecretsGitHubClient,
     _GraphQLGitHubClient,
 ):
     def __init__(self, api_token: str) -> None:

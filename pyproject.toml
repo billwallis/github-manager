@@ -25,6 +25,7 @@ classifiers = [
 ]
 dependencies = [
     "duckdb>=1.4.4",
+    "pynacl>=1.6.2",  # https://pynacl.readthedocs.io/en/latest/
     "requests>=2.32.5",
 ]
 scripts.ghm = "github_manager.__main__:main"

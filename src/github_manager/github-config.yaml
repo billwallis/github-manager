@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=github-config.schema.json
+---
+organisations:
+  - name: MyAwesomeOrganisation
+    repositories:
+      - name: my-first-awesome-repo
+        secrets: []
+        environments:
+          - name: development
+            secrets:
+              - {name: "PRIVATE_KEY_1", value: "$PRIVATE_KEY_1"}
+              - {name: "PRIVATE_KEY_2", value: "$PRIVATE_KEY_2"}
+          - name: preproduction
+            secrets:
+              - {name: "PRIVATE_KEY_1", value: "$PRIVATE_KEY_1"}
+              - {name: "PRIVATE_KEY_2", value: "$PRIVATE_KEY_2"}
+          - name: production
+            secrets:
+              - {name: "PRIVATE_KEY_1", value: "$PRIVATE_KEY_1"}
+              - {name: "PRIVATE_KEY_2", value: "$PRIVATE_KEY_2"}
+  - name: AnotherAwesomeOrganisation
+    repositories:
+      - name: my-second-awesome-repo
+        secrets:
+          - {name: "PRIVATE_KEY_1", value: "$PRIVATE_KEY_1"}
+          - {name: "PRIVATE_KEY_2", value: "$PRIVATE_KEY_2"}
+        environments: []
+      - name: my-third-awesome-repo
+        secrets:
+          - {name: "PRIVATE_KEY_1", value: "$PRIVATE_KEY_1"}
+          - {name: "PRIVATE_KEY_2", value: "$PRIVATE_KEY_2"}
+        environments:
+          - name: staging
+            secrets:
+              - {name: "PRIVATE_KEY_1", value: "$PRIVATE_KEY_1"}
+              - {name: "PRIVATE_KEY_2", value: "$PRIVATE_KEY_2"}
+          - name: production
+            secrets:
+              - {name: "PRIVATE_KEY_1", value: "$PRIVATE_KEY_1"}
+              - {name: "PRIVATE_KEY_2", value: "$PRIVATE_KEY_2"}

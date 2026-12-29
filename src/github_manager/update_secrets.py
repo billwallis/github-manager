@@ -1,3 +1,8 @@
+# This should be hooked into the main CLI. Will refactor later (maybe)
+
+# python -m src.github_manager.update_secrets
+from __future__ import annotations
+
 import argparse
 import functools
 import http

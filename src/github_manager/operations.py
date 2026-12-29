@@ -1,6 +1,6 @@
 # This is dirty and gross, but works. Will refactor later (maybe)
 
-# python -m projects.github_reports.src.github_reports.operations
+# python -m src.github_manager.operations
 from __future__ import annotations
 
 import argparse

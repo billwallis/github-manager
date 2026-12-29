@@ -5,7 +5,7 @@ from typing import Any
 
 import duckdb
 
-from github_manager import client, utils
+from github_manager import client, colours
 
 HERE = pathlib.Path(__file__).parent
 QUERIES = HERE / "queries"
@@ -15,11 +15,11 @@ GITHUB_TOKEN = os.environ["GITHUB_TOKEN"]
 
 def _col_bool(b: bool | None) -> str:
     cols = {
-        True: utils.GREEN,
-        False: utils.RED,
-        None: utils.BOLD + utils.GREY,
+        True: colours.GREEN,
+        False: colours.RED,
+        None: colours.BOLD + colours.GREY,
     }
-    return utils.colour(str(b), cols[b])
+    return colours.colour(str(b), cols[b])
 
 
 def _read_query(query_name: str) -> str:
@@ -39,7 +39,7 @@ def _run_report(
     Run a report on the repository.
     """
 
-    report_sql = (utils.HERE / "report.sql").read_text()
+    report_sql = (HERE / "report.sql").read_text()
     replacements = {
         "{{ branches_file }}": str(branches_file),
         "{{ pull_requests_file }}": str(pull_requests_file),
@@ -128,7 +128,7 @@ def org(organisation_name: str) -> None:
     ):
         repo_name = repository["name"]
         if repository["isArchived"]:
-            print(utils.colour(f"{repo_name}  (archived)", utils.GREY))
+            print(colours.colour(f"{repo_name}  (archived)", colours.GREY))
             continue
 
         visibility = "🔒" if repository["visibility"] == "PRIVATE" else "🌐"
@@ -136,7 +136,7 @@ def org(organisation_name: str) -> None:
             team_repo_permissions.get("admins", {}).get(repo_name, "")
         )
         parts = [
-            f"{utils.colour(repo_name, utils.BOLD)} {visibility}  (",
+            f"{colours.colour(repo_name, colours.BOLD)} {visibility}  (",
             f"delete branch on merge: {_col_bool(repository['deleteBranchOnMerge'])}",
             f", CODEOWNERS: {_col_bool(repository['planFeatures']['codeowners'])}",
             (
@@ -192,7 +192,7 @@ def user(username: str) -> None:
     other_repos = [r for r in repositories if r["owner"]["login"] != username]
 
     # Print user repository details
-    print(utils.colour("\nUser repos...", utils.BLUE + utils.BOLD))
+    print(colours.colour("\nUser repos...", colours.BLUE + colours.BOLD))
     for repository in sorted(
         user_repos,
         key=lambda r: r["updatedAt"],
@@ -200,12 +200,12 @@ def user(username: str) -> None:
     ):
         repo_name = repository["name"]
         if repository["isArchived"]:
-            print(utils.colour(f"{repo_name}  (archived)", utils.GREY))
+            print(colours.colour(f"{repo_name}  (archived)", colours.GREY))
             continue
 
         visibility = "🔒" if repository["visibility"] == "PRIVATE" else "🌐"
         parts = [
-            f"{utils.colour(repo_name, utils.BOLD)} {visibility}  (",
+            f"{colours.colour(repo_name, colours.BOLD)} {visibility}  (",
             f"delete branch on merge: {_col_bool(repository['deleteBranchOnMerge'])}",
             f", CODEOWNERS: {_col_bool(repository['planFeatures']['codeowners'])}",
             f")  {repository['url']}",
@@ -213,7 +213,7 @@ def user(username: str) -> None:
         print("".join(parts))
 
     # Print user contributing repository details
-    print(utils.colour("\nContributing repos...", utils.BLUE + utils.BOLD))
+    print(colours.colour("\nContributing repos...", colours.BLUE + colours.BOLD))
     for repository in sorted(
         other_repos,
         key=lambda r: r["updatedAt"],
@@ -221,12 +221,12 @@ def user(username: str) -> None:
     ):
         repo_name = repository["name"]
         if repository["isArchived"]:
-            print(utils.colour(f"{repo_name}  (archived)", utils.GREY))
+            print(colours.colour(f"{repo_name}  (archived)", colours.GREY))
             continue
 
         visibility = "🔒" if repository["visibility"] == "PRIVATE" else "🌐"
         parts = [
-            f"{utils.colour(repo_name, utils.BOLD)} {visibility}  (",
+            f"{colours.colour(repo_name, colours.BOLD)} {visibility}  (",
             f"delete branch on merge: {_col_bool(repository['deleteBranchOnMerge'])}",
             f", CODEOWNERS: {_col_bool(repository['planFeatures']['codeowners'])}",
             f")  {repository['url']}",

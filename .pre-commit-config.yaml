@@ -75,6 +75,11 @@ repos:
         name: Validate dependabot.yml schema
         files: dependabot.ya?ml
         args: ["--schemafile", "https://json.schemastore.org/dependabot-2.0.json"]
+      - <<: *check-jsonschema-config
+        id: check-github-config
+        name: Validate github-config.yaml schema
+        files: github-config.yaml
+        args: ["--schemafile", "src/github_manager/github-config.schema.json"]
 
   - repo: local
     hooks:

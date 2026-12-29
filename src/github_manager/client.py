@@ -13,6 +13,7 @@ from typing import (
     NotRequired,
     Protocol,
     Required,
+    Self,
 )
 
 import nacl.encoding
@@ -138,6 +139,22 @@ class Secret:
     name: str
     encrypted_value: str
     key_id: str
+
+    @classmethod
+    def from_value(
+        cls,
+        name: str,
+        value: str,
+        public_key: PublicKey,
+    ) -> Self:
+        return cls(
+            name=name,
+            encrypted_value=encrypt_secret(
+                secret_value=value,
+                public_key=public_key["key"],
+            ),
+            key_id=public_key["key_id"],
+        )
 
     def as_data(self) -> str:
         return json.dumps(

@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "github-configuration",
+  "description": "GitHub configuration.",
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "organisations"
+  ],
+  "properties": {
+    "organisations": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/organisation"
+      }
+    }
+  },
+  "$defs": {
+    "organisation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "repositories"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "repositories": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/repository"
+          }
+        }
+      }
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "secrets",
+        "environments"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "secrets": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/secret"
+          }
+        },
+        "environments": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/environment"
+          }
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "secrets"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "secrets": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/secret"
+          }
+        }
+      }
+    },
+    "secret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "value"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

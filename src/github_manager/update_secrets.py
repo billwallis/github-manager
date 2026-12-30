@@ -1,3 +1,8 @@
+# This should be hooked into the main CLI. Will refactor later (maybe)
+
+# python -m src.github_manager.update_secrets
+from __future__ import annotations
+
 import argparse
 import functools
 import http
@@ -38,8 +43,12 @@ def _get_public_key(func: Callable[[], Response]) -> PublicKey:
     return resp.json()
 
 
+class CreateOrUpdateSecretFunc(Protocol):
+    def __call__(self, secret: GitHubSecret) -> Response: ...
+
+
 def _create_or_update_secret(
-    func: Callable[[GitHubSecret], Response],
+    func: CreateOrUpdateSecretFunc,
     config_secret: ConfigSecret,
     public_key: PublicKey,
 ):
@@ -49,7 +58,7 @@ def _create_or_update_secret(
         public_key=public_key,
     )
     if not DRY_RUN:
-        assert func(encrypted).status_code in [
+        assert func(secret=encrypted).status_code in [
             http.HTTPStatus.CREATED,     # Secret created, 201
             http.HTTPStatus.NO_CONTENT,  # Secret updated, 204
         ]
@@ -98,7 +107,7 @@ def _update_environment_secrets(
         print(f"      - updating secret {secret.name}")
         _create_or_update_secret(
             func=functools.partial(
-                client.create_or_update_repository_secret,
+                client.create_or_update_environment_secret,
                 owner=owner,
                 repo=repo,
                 environment_name=environment.name,

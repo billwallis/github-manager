@@ -10,7 +10,8 @@ import os
 import pathlib
 from typing import Callable, Protocol
 
-from github_manager import colours
+import colourlib
+
 from github_manager.client import (
     GitHubClient,
     PublicKey,
@@ -120,9 +121,9 @@ def _update_environment_secrets(
 def update_secrets_from_config(config: Config) -> None:
     gh = GitHubClient(api_token=os.environ["GITHUB_TOKEN"])
     for organisation in config.organisations:
-        print(colours.colour(organisation.name, colours.CYAN))
+        print(colourlib.colour(organisation.name, colourlib.CYAN))
         for repository in organisation.repositories:
-            print(colours.colour(f"  {repository.name}", colours.MAGENTA))
+            print(colourlib.colour(f"  {repository.name}", colourlib.MAGENTA))
             _update_repository_secrets(
                 client=gh,
                 owner=organisation.name,
@@ -130,7 +131,7 @@ def update_secrets_from_config(config: Config) -> None:
             )
 
             for environment in repository.environments:
-                print(colours.colour(f"    {environment.name}", colours.GREEN))
+                print(colourlib.colour(f"    {environment.name}", colourlib.GREEN))
                 _update_environment_secrets(
                     client=gh,
                     owner=organisation.name,
@@ -153,7 +154,7 @@ def main() -> int:
         update_secrets_from_config(config)
         return 0
     except Exception as err:
-        print(colours.colour(str(err), colours.RED))
+        print(colourlib.colour(str(err), colourlib.RED))
         return 1
 
 
